@@ -19,9 +19,9 @@ P = [  # 受眾：2 自用、2 送禮；照片＝卡背攝影（去年沒有人�
          s='送一盒溫柔，<mark>陪他走進新的一年</mark>。'),
 ]
 L = [  # 對話框、正面小卡位置（避開照片主體）
-    dict(say='left:12px;top:14px', tail='right:26px', card='right:10px;bottom:14px;transform:rotate(4deg)', rot=-.7, pos='60% 50%'),   # 01 尖角在右下，指向她的頭
-    dict(say='right:12px;top:122px', tail='left:34px', card='left:12px;top:22px;transform:rotate(-4deg)', rot=.7, pos='30% 50%'),   # 02 卡片左上天空、對話框右側往下
-    dict(say='right:12px;top:140px', tail='right:52px', card='left:10px;bottom:14px;transform:rotate(-3deg)', rot=-.7, pos='50% 50%'),  # 03 卡片左下不蓋人；對話框在右、尖角指向他的頭
+    dict(say='left:10px;top:30px;font-size:15.5px;padding:7px 12px 8px', tail='right:-8px;top:calc(50% - 7px);bottom:auto;transform:rotate(-45deg)', card='right:10px;bottom:14px;transform:rotate(4deg)', rot=-.7, pos='50% 50%'),   # 01 對話框在她頭左邊、尖角朝右指向頭（12/07 v5：不壓頭髮）
+    dict(say='right:12px;top:78px', tail='left:20px', card='left:12px;top:22px;transform:rotate(-4deg)', rot=.7, pos='30% 50%'),   # 02 卡片左上天空、對話框右側往下
+    dict(say='right:12px;top:112px', tail='right:52px', card='left:10px;bottom:14px;transform:rotate(-3deg)', rot=-.7, pos='50% 50%'),  # 03 卡片左下不蓋人；對話框在右、尖角指向他的頭
     dict(say='right:12px;top:14px', tail='right:40px', card='right:10px;bottom:12px;transform:rotate(3deg)', rot=.7, pos='72% 50%'),  # 04 卡片右下，不蓋手
 ]
 
@@ -194,8 +194,8 @@ h2 .u{background:linear-gradient(transparent 62%,rgba(86,105,123,.24) 62%)}
 /* s12 */
 #s12 .pic{height:470px}
 #s12 .pic:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,25,32,0) 45%,rgba(20,25,32,.55))}
-#s12 .say{right:14px;top:112px;font-size:19px}
-#s12 .say:after{right:34px}
+#s12 .say{right:64px;top:136px;font-size:19px}
+#s12 .say:after{right:-8px;top:calc(50% - 7px);bottom:auto;transform:rotate(-45deg)}
 #s12 .cardx{position:absolute;left:16px;bottom:96px;width:206px;z-index:3;transform:rotate(-3deg);padding:2.5px;background:rgba(255,253,248,.9);border-radius:13px}
 #s12 .cardx img{display:block;width:100%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
 #s12 .end{position:absolute;left:0;right:0;bottom:22px;z-index:4;text-align:center;color:#FBF6EF;font-size:22px;letter-spacing:.14em}

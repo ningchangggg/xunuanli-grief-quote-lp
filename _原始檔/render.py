@@ -2,6 +2,7 @@
 s05 全 50 張輪播（每張 0.7 秒）、s06 正反面 8 張、s09 四種對象輪流、s07 NFC 動態（F07，12.4 秒）、
 s05a／s07b／s08 實拍（gif/clips）。用法：python3 render.py s05 s06 s07 s09 s05a s07b s08"""
 import asyncio, os, sys, shutil, subprocess, json
+from PIL import Image
 from playwright.async_api import async_playwright
 from keys import KEY, MOOD, brk, brk5
 D = os.path.dirname(os.path.abspath(__file__))
@@ -18,11 +19,11 @@ SET = r'''async ([k,a])=>{const L=async(e,u)=>{e.src=u;await e.decode()},p=n=>St
 
 def states(k):
     if k == 's05': return [((n, brk5(n)), 7) for n in range(1, 51)]                 # 每張 0.7 秒，35 秒一輪
-    if k == 's06':
+    if k == 's06':   # 'x' = 正面淡出、背面淡入 4 格（12/07 v5：原本壓扁 45% 的翻面格看起來像閃一下不明畫面）
         o = []
         for n in FLIP:
-            o += [((n, KEY[n], 'front', 1, '1'), 8), ((n, KEY[n], 'front', 1, '2'), 7), ((n, KEY[n], 'front', .45, '2'), 1),
-                  ((n, KEY[n], 'back', .45, '3'), 1), ((n, KEY[n], 'back', 1, '3'), 7), ((n, KEY[n], 'back', 1, '4'), 8)]
+            o += [((n, KEY[n], 'front', 1, '1'), 8), ((n, KEY[n], 'front', 1, '2'), 6), 'x',
+                  ((n, KEY[n], 'back', 1, '3'), 6), ((n, KEY[n], 'back', 1, '4'), 8)]
         return o
     g = [m[2] for m in MOOD]; cur = [x[0] for x in g]; o = []                       # 四格錯開換：每 0.4 秒換一格，每張停 1.6 秒
     for step in range(4):
@@ -47,8 +48,20 @@ async def main():
         for k in sel:
             od = f'{D}/gif/secframes/{k}'; shutil.rmtree(od, ignore_errors=True); os.makedirs(od); i = 0; loc = pg.locator('#' + k)
             if k in ('s05', 's06', 's09'):
-                for a, rep in states(k):
-                    await pg.evaluate(SET, [k, a]); i += 1; f0 = f'{od}/{i:04d}.png'; await loc.screenshot(path=f0)
+                st = states(k); last = None
+                for j, s in enumerate(st):
+                    if s == 'x':   # 交叉淡化：上一個狀態 → 下一個狀態，透明度 .2 .4 .6 .8
+                        a2, _ = st[j + 1]; nxt = f'{od}/_next.png'
+                        await pg.evaluate(SET, [k, a2]); await loc.screenshot(path=nxt)
+                        A = Image.open(last).convert('RGB'); B = Image.open(nxt).convert('RGB')
+                        # 只有照片區淡化；標籤、步驟說明在中間直接切換，不疊字
+                        bx = [round(v * 2.5) for v in await pg.evaluate('''k=>{const s=document.getElementById(k).getBoundingClientRect(),r=document.querySelector(`#${k} .pim2`).getBoundingClientRect();return [r.left-s.left-14,r.top-s.top-14,r.right-s.left+14,r.bottom-s.top+22]}''', k)]
+                        for al in (.2, .4, .6, .8):
+                            fr = (A if al < .5 else B).copy(); fr.paste(Image.blend(A.crop(bx), B.crop(bx), al), bx[:2])
+                            i += 1; fr.save(f'{od}/{i:04d}.png')
+                        os.remove(nxt); continue
+                    a, rep = s
+                    await pg.evaluate(SET, [k, a]); i += 1; f0 = f'{od}/{i:04d}.png'; await loc.screenshot(path=f0); last = f0
                     for _ in range(rep - 1): i += 1; os.link(f0, f'{od}/{i:04d}.png')
                 enc(k, 10, 200)
             elif k == 's07':
@@ -60,15 +73,14 @@ async def main():
                 for j, f in enumerate(fs):
                     stp = 1 if j < sg[0] else 2 if j < sg[2] else 3
                     await pg.evaluate(RL, [f'gif/clips/q_nfc/{f}', 1, stp, PL[stp], 7.7]); i += 1; await loc.screenshot(path=f'{od}/{i:04d}.png')
-                def ft(u):  # 第 4 步本地秒數 → F07 時間
-                    if u < .35: return 7.7
-                    if u < .8: return 7.75 + (u - .35)
-                    if u < 1.2: return 8.2 + (u - .8)
-                    return 8.7 + (u - 1.2) * 2.5 / 1.8
+                def ft(u):  # 第 4 步本地秒數 → F07 時間（先停 0.5 秒讓人看到「看更多指引」鈕）
+                    if u < .5: return 7.7
+                    if u < .95: return 7.75 + (u - .5)
+                    if u < 1.35: return 8.2 + (u - .95)
+                    return 8.7 + (u - 1.35) * 2.5 / 1.65
+                # 12/07 v5：實拍→模擬、循環接回開頭都直接切，不交叉淡化（兩支手機疊在一起像閃一下不明畫面）
                 for j in range(45):
-                    u = j / 15; await pg.evaluate(RL, [None, max(0, 1 - u / .35), 4, PL[4], ft(u)]); i += 1; await loc.screenshot(path=f'{od}/{i:04d}.png')
-                for j in range(6):
-                    await pg.evaluate(RL, [f'gif/clips/q_nfc/{fs[0]}', (j + 1) / 6, 4 if j < 5 else 1, PL[4] if j < 5 else PL[1], 11.2]); i += 1; await loc.screenshot(path=f'{od}/{i:04d}.png')
+                    u = j / 15; await pg.evaluate(RL, [None, 0, 4, PL[4], ft(u)]); i += 1; await loc.screenshot(path=f'{od}/{i:04d}.png')
                 enc(k, 15, 200, 10, 'hqdn3d=3:2:8:6,')
             else:
                 c = await pg.evaluate('s=>document.querySelector(`#${s} [data-clip]`).dataset.clip', k); fs = sorted(x for x in os.listdir(f'{D}/gif/clips/{c}') if x.endswith('.jpg'))
